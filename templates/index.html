@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-Based Energy Consumption Forecasting System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- A. Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="site-title">AI-Based Energy Consumption Forecasting System</h1>
+          <p class="site-subtitle" id="campus-subtitle">Loading campus dataset...</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div id="college-selector-wrap" class="campus-select-wrap" hidden>
+          <label for="college-select" class="visually-hidden">Select campus dataset</label>
+          <select id="college-select" class="campus-select"></select>
+        </div>
+
+        <nav aria-label="Primary navigation" class="main-nav">
+          <a href="#overview" class="nav-link">Overview</a>
+          <a href="#history" class="nav-link">History</a>
+          <a href="#prediction" class="nav-link">Predict</a>
+          <a href="#recommendations" class="nav-link">Recommendations</a>
+          <button type="button" id="open-model-info-btn" class="nav-btn">Model Info</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <!-- B. Energy Overview -->
+    <section id="overview" class="section-block" aria-labelledby="overview-heading">
+      <div class="section-header">
+        <h2 id="overview-heading">Energy Overview</h2>
+        <p class="section-desc">Key consumption metrics from recorded readings and historical baselines.</p>
+      </div>
+
+      <div class="overview-grid">
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Latest Recorded Consumption</span>
+            <span id="latest-source-badge" class="source-badge">Loading</span>
+          </div>
+          <p class="metric-value" id="latest-kwh-value">-- kWh</p>
+          <p class="metric-meta" id="latest-kwh-date">Checking latest record...</p>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Last 7 Days Average</span>
+          </div>
+          <p class="metric-value" id="avg-7d-value">-- kWh</p>
+          <p class="metric-meta">7-day rolling baseline</p>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Last 30 Days Average</span>
+          </div>
+          <p class="metric-value" id="avg-30d-value">-- kWh</p>
+          <p class="metric-meta">30-day rolling baseline</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- C. Historical Energy Consumption -->
+    <section id="history" class="section-block card" aria-labelledby="history-heading">
+      <div class="section-header-row">
+        <div>
+          <h2 id="history-heading">Historical Energy Consumption</h2>
+          <p class="section-desc" id="history-subtitle">Daily electricity consumption from the IIIT Delhi dataset.</p>
+        </div>
+        <div class="filter-group" role="group" aria-label="Historical date range">
+          <button type="button" class="filter-btn" data-range="30d">30 Days</button>
+          <button type="button" class="filter-btn is-active" data-range="90d" aria-pressed="true">90 Days</button>
+          <button type="button" class="filter-btn" data-range="1y">1 Year</button>
+          <button type="button" class="filter-btn" data-range="all">All Data</button>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="historical-chart" aria-label="Historical daily energy consumption chart" role="img"></canvas>
+      </div>
+    </section>
+
+    <!-- D. Energy Prediction & E. Prediction Results -->
+    <section id="prediction" class="section-block" aria-labelledby="prediction-heading">
+      <div class="prediction-grid">
+        <!-- D. Energy Prediction Form -->
+        <div class="card form-card">
+          <div class="section-header">
+            <h2 id="prediction-heading">Energy Prediction</h2>
+            <p class="section-desc">Enter a date and today's electricity usage to forecast tomorrow and the next 7 days.</p>
+          </div>
+
+          <form id="prediction-form" novalidate>
+            <div class="form-group">
+              <label for="prediction-date">Date</label>
+              <input type="date" id="prediction-date" name="date" required>
+            </div>
+
+            <div class="form-group">
+              <label for="today-kwh">Today's Energy Consumption (kWh)</label>
+              <input
+                type="number"
+                id="today-kwh"
+                name="today_kwh"
+                step="0.01"
+                min="0"
+                inputmode="decimal"
+                placeholder="e.g. 750"
+                aria-describedby="kwh-hint"
+                required
+              >
+              <span id="kwh-hint" class="field-hint">Enter total daily electricity usage in kilowatt-hours (kWh).</span>
+            </div>
+
+            <div id="form-error" class="alert-error" role="alert" hidden></div>
+
+            <button type="submit" id="predict-btn" class="btn-primary">
+              <span class="btn-spinner" id="predict-spinner" hidden aria-hidden="true"></span>
+              <span id="predict-btn-text">Predict Energy Consumption</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- E. Prediction Results -->
+        <div class="card results-card" aria-labelledby="results-heading">
+          <div class="section-header">
+            <h2 id="results-heading">Prediction Results</h2>
+            <p class="section-desc">Forecasted demand based on your entered reading and historical patterns.</p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="results-empty" class="empty-state">
+            <p class="empty-title">No forecast generated yet</p>
+            <p class="empty-desc">Enter a date and today's energy consumption in kWh, then click <strong>Predict Energy Consumption</strong> to view tomorrow's prediction and the 7-day forecast.</p>
+          </div>
+
+          <!-- Populated Results -->
+          <div id="results-content" hidden>
+            <div class="results-summary-grid">
+              <div class="highlight-box">
+                <span class="highlight-label">Tomorrow's Predicted Consumption</span>
+                <p class="highlight-value" id="tomorrow-kwh">-- kWh</p>
+                <p class="highlight-meta" id="tomorrow-meta">--</p>
+                <p class="highlight-delta" id="tomorrow-delta"></p>
+              </div>
+
+              <div class="highlight-box highlight-secondary">
+                <span class="highlight-label">Next 7 Days Forecast</span>
+                <p class="highlight-value" id="weekly-total-kwh">-- kWh</p>
+                <p class="highlight-meta" id="weekly-avg-meta">Daily avg: -- kWh</p>
+                <p class="highlight-meta" id="weekly-range-meta">Peak: -- | Low: --</p>
+              </div>
+            </div>
+
+            <div class="chart-container chart-container-sm">
+              <canvas id="forecast-chart" aria-label="7-day energy consumption forecast chart" role="img"></canvas>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="forecast-table-caption" class="table-wrapper">
+              <table class="forecast-table">
+                <caption id="forecast-table-caption" class="table-caption">Next 7 Days Predicted Energy Consumption</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Day</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Predicted Consumption (kWh)</th>
+                  </tr>
+                </thead>
+                <tbody id="forecast-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- F. Energy Recommendation -->
+    <section id="recommendations" class="section-block card" aria-labelledby="recommendations-heading">
+      <div class="section-header-row">
+        <div>
+          <h2 id="recommendations-heading">Energy Recommendation</h2>
+          <p class="section-desc">Simple status and guidance compared against the 30-day historical baseline.</p>
+        </div>
+        <span id="rec-status-badge" class="status-badge" hidden>--</span>
+      </div>
+
+      <div id="rec-empty" class="empty-state empty-state-compact">
+        <p class="empty-desc">Run a prediction above to see whether tomorrow's expected usage is HIGH, NORMAL, or LOW along with an energy-saving suggestion.</p>
+      </div>
+
+      <div id="rec-content" class="rec-content" hidden>
+        <p class="rec-message" id="rec-message"></p>
+        <div class="rec-suggestion-box">
+          <h3>Suggested Action</h3>
+          <p id="rec-action"></p>
+        </div>
+        <p class="rec-weekly-note" id="rec-weekly-insight"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>AI-Based Energy Consumption Forecasting System &middot; Software Analytics Dashboard</p>
+      <button type="button" id="footer-model-info-btn" class="text-link-btn">View Model Information</button>
+    </div>
+  </footer>
+
+  <!-- Optional Model Information Dialog -->
+  <dialog id="model-info-dialog" class="info-dialog" aria-labelledby="model-info-title">
+    <div class="dialog-header">
+      <h2 id="model-info-title">Model Information</h2>
+      <button type="button" id="close-model-info-btn" class="icon-close-btn" aria-label="Close model information">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-intro">Forecasts are generated by a pre-trained XGBoost regression model trained on the historical IIIT Delhi daily electricity dataset using 23 calendar and lag features.</p>
+      <dl class="metrics-dl" id="model-metrics-list">
+        <div class="metrics-dl-row">
+          <dt>Dataset</dt>
+          <dd id="info-dataset-name">IIIT Delhi</dd>
+        </div>
+        <div class="metrics-dl-row">
+          <dt>Mean Absolute Error (MAE)</dt>
+          <dd id="info-mae">--</dd>
+        </div>
+        <div class="metrics-dl-row">
+          <dt>Root Mean Squared Error (RMSE)</dt>
+          <dd id="info-rmse">--</dd>
+        </div>
+        <div class="metrics-dl-row">
+          <dt>R&sup2; Score</dt>
+          <dd id="info-r2">--</dd>
+        </div>
+        <div class="metrics-dl-row">
+          <dt>Mean Absolute Percentage Error (MAPE)</dt>
+          <dd id="info-mape">--</dd>
+        </div>
+        <div class="metrics-dl-row">
+          <dt>Model Accuracy (100% &minus; MAPE)</dt>
+          <dd id="info-accuracy">--</dd>
+        </div>
+      </dl>
+    </div>
+  </dialog>
+</body>
+</html>

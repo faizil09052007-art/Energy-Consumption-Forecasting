@@ -1,0 +1,24 @@
+{
+  "iiit_delhi": {
+    "college_id": "iiit_delhi",
+    "college_name": "IIIT Delhi",
+    "full_name": "Indraprastha Institute of Information Technology Delhi",
+    "location": "New Delhi, India",
+    "model_path": "models/iiit_delhi_model.pkl",
+    "raw_dataset_path": "data/iiit_delhi/raw/all_buildings_power.csv",
+    "processed_dataset_path": "data/iiit_delhi/processed/daily_energy.csv",
+    "selected_columns": [
+      "Academic",
+      "Girls_backup",
+      "Lecture"
+    ],
+    "model_format": "pickle",
+    "metrics": {
+      "mae": 78.66,
+      "rmse": 104.99,
+      "r2": 0.8102,
+      "mape": 8.30,
+      "accuracy": 91.70
+    }
+  }
+}
